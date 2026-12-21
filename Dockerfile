@@ -1,18 +1,16 @@
-# Stage 0 - Create from aws-lambda-python:3.12 image
-FROM amazon/aws-lambda-python:3.12
-RUN dnf update -y && dnf install -y tcsh perl 
+FROM public.ecr.aws/lambda/python:3.12
 
-# Stage 1 - Install dependencies
-# FROM stage0 as stage1
+RUN dnf update -y --releasever=latest && \
+    dnf install -y --releasever=latest tcsh perl && \
+    dnf clean all && \
+    rm -rf /var/cache/dnf && \
+    rm -f /usr/local/bin/aws-lambda-rie
+
 COPY requirements.txt .
-RUN  pip3 install -r requirements.txt --target "${LAMBDA_TASK_ROOT}"
+RUN pip3 install --no-cache-dir -r requirements.txt --target "${LAMBDA_TASK_ROOT}"
 
-# Stage 2 - Copy Generate code
-# FROM stage1 as stage2
 COPY ./reporter/* ${LAMBDA_TASK_ROOT}/
 
-# Stage 3 - Execute code
-# FROM stage2 as stage3
 LABEL version="0.1" \
     description="Containerized Generate: Reporter"
 CMD [ "reporter.event_handler" ]
